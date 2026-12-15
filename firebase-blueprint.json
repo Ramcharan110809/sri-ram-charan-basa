@@ -1,0 +1,261 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student account profile stored at /users/{userId}",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Student display name" },
+        "email": { "type": "string", "description": "Student email address" },
+        "collegeName": { "type": "string", "description": "College or university name" },
+        "monthlyPocketMoney": { "type": "number", "description": "Default monthly pocket money in INR" },
+        "currency": { "type": "string", "description": "Currency symbol (INR)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": ["userId", "displayName", "currency", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "App preferences for theme, alerts, and no-spend rules",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "darkModeEnabled": { "type": "boolean" },
+        "ignoreEssentialsInNoSpend": { "type": "boolean" },
+        "alertsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "darkModeEnabled", "ignoreEssentialsInNoSpend", "alertsEnabled", "createdAt", "updatedAt"]
+    },
+    "TransactionRecord": {
+      "title": "TransactionRecord",
+      "description": "Student expense or pocket-money income transaction",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["EXPENSE", "INCOME"] },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "description": { "type": "string" },
+        "merchant": { "type": "string" },
+        "dateMillis": { "type": "integer" },
+        "essential": { "type": "boolean" },
+        "receiptId": { "type": "string" },
+        "source": { "type": "string", "enum": ["MANUAL", "VOICE", "RECEIPT"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "amount", "category", "paymentMethod", "dateMillis", "essential", "source", "createdAt", "updatedAt"]
+    },
+    "MonthlyBudget": {
+      "title": "MonthlyBudget",
+      "description": "Monthly pocket money and overall spending budget",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "pocketMoney": { "type": "number" },
+        "totalLimit": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "monthKey", "pocketMoney", "totalLimit", "createdAt", "updatedAt"]
+    },
+    "CategoryBudget": {
+      "title": "CategoryBudget",
+      "description": "Category-wise spending budget limit per month",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "category": { "type": "string" },
+        "limitAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "monthKey", "category", "limitAmount", "createdAt", "updatedAt"]
+    },
+    "SavingsGoal": {
+      "title": "SavingsGoal",
+      "description": "Student savings target with progress and badge",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "targetAmount": { "type": "number" },
+        "savedAmount": { "type": "number" },
+        "targetDateLabel": { "type": "string" },
+        "badgeName": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "targetAmount", "savedAmount", "completed", "createdAt", "updatedAt"]
+    },
+    "SavingsContribution": {
+      "title": "SavingsContribution",
+      "description": "Deposit entry towards a savings goal",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "goalId": { "type": "string" },
+        "goalTitle": { "type": "string" },
+        "amount": { "type": "number" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "goalId", "goalTitle", "amount", "createdAt"]
+    },
+    "SpendingAlert": {
+      "title": "SpendingAlert",
+      "description": "Deduplicated monthly budget threshold alert",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "thresholdPercent": { "type": "integer" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "monthKey", "thresholdPercent", "title", "message", "read", "createdAt", "updatedAt"]
+    },
+    "MoneyScoreRecord": {
+      "title": "MoneyScoreRecord",
+      "description": "Student Money Score snapshot (0-100) and breakdown",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "score": { "type": "integer" },
+        "tier": { "type": "string" },
+        "budgetScore": { "type": "integer" },
+        "consistencyScore": { "type": "integer" },
+        "savingsScore": { "type": "integer" },
+        "trackingScore": { "type": "integer" },
+        "noSpendScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "score", "tier", "budgetScore", "consistencyScore", "savingsScore", "trackingScore", "noSpendScore", "createdAt", "updatedAt"]
+    },
+    "NoSpendDay": {
+      "title": "NoSpendDay",
+      "description": "Daily No-Spend Challenge check-in",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "noSpendMarked": { "type": "boolean" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "noSpendMarked", "createdAt", "updatedAt"]
+    },
+    "ReceiptRecord": {
+      "title": "ReceiptRecord",
+      "description": "Scanned receipt metadata and OCR output",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "merchant": { "type": "string" },
+        "amount": { "type": "number" },
+        "receiptDateLabel": { "type": "string" },
+        "rawOcrText": { "type": "string" },
+        "localImageUri": { "type": "string" },
+        "storagePath": { "type": "string" },
+        "transactionId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "merchant", "amount", "rawOcrText", "createdAt"]
+    },
+    "AssistantConversation": {
+      "title": "AssistantConversation",
+      "description": "AI Budget Coach conversation thread",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "lastMessagePreview": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "createdAt", "updatedAt"]
+    },
+    "AssistantMessage": {
+      "title": "AssistantMessage",
+      "description": "Single message inside AI Budget Coach chat",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["USER", "ASSISTANT"] },
+        "text": { "type": "string" },
+        "offlineFallback": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "conversationId", "sender", "text", "offlineFallback", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated student profile document"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User preferences document"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/TransactionRecord" },
+      "description": "User-scoped income and expense transactions"
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/MonthlyBudget" },
+      "description": "Monthly budget limits"
+    },
+    "/users/{userId}/category_budgets/{catBudgetId}": {
+      "schema": { "$ref": "#/entities/CategoryBudget" },
+      "description": "Category-specific monthly budget limits"
+    },
+    "/users/{userId}/savings_goals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoal" },
+      "description": "Savings goals and completion badges"
+    },
+    "/users/{userId}/savings_contributions/{contribId}": {
+      "schema": { "$ref": "#/entities/SavingsContribution" },
+      "description": "Savings contribution history"
+    },
+    "/users/{userId}/spending_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SpendingAlert" },
+      "description": "Deduplicated smart budget alerts"
+    },
+    "/users/{userId}/money_scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/MoneyScoreRecord" },
+      "description": "Student Money Score history"
+    },
+    "/users/{userId}/no_spend_days/{dayId}": {
+      "schema": { "$ref": "#/entities/NoSpendDay" },
+      "description": "No-Spend Day challenge records"
+    },
+    "/users/{userId}/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/ReceiptRecord" },
+      "description": "Scanned receipt OCR records"
+    },
+    "/users/{userId}/assistant_conversations/{convId}": {
+      "schema": { "$ref": "#/entities/AssistantConversation" },
+      "description": "AI Budget Coach conversation threads"
+    },
+    "/users/{userId}/assistant_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/AssistantMessage" },
+      "description": "AI Budget Coach message history"
+    }
+  }
+}
