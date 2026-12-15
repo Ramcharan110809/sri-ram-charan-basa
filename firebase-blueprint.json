@@ -25,6 +25,7 @@
         "darkModeEnabled": { "type": "boolean" },
         "ignoreEssentialsInNoSpend": { "type": "boolean" },
         "alertsEnabled": { "type": "boolean" },
+        "apkDownloadUrl": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -45,7 +46,7 @@
         "dateMillis": { "type": "integer" },
         "essential": { "type": "boolean" },
         "receiptId": { "type": "string" },
-        "source": { "type": "string", "enum": ["MANUAL", "VOICE", "RECEIPT"] },
+        "source": { "type": "string", "enum": ["MANUAL", "RECEIPT"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

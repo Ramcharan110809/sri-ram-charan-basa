@@ -81,6 +81,7 @@ private enum class DateRangeFilter(val label: String) {
 fun ExpensesScreen(
     state: UiState<DashboardSummary>,
     openAddImmediately: Boolean = false,
+    initialEditorType: TransactionType = TransactionType.EXPENSE,
     onConsumeQuickAdd: () -> Unit = {},
     onSaveTransaction: (
         existingId: String?,
@@ -105,10 +106,12 @@ fun ExpensesScreen(
 
     var showEditor by remember { mutableStateOf(false) }
     var editingTx by remember { mutableStateOf<TransactionRecord?>(null) }
+    var newTxType by remember { mutableStateOf(initialEditorType) }
 
-    LaunchedEffect(openAddImmediately) {
+    LaunchedEffect(openAddImmediately, initialEditorType) {
         if (openAddImmediately) {
             editingTx = null
+            newTxType = initialEditorType
             showEditor = true
             onConsumeQuickAdd()
         }
@@ -125,6 +128,7 @@ fun ExpensesScreen(
             FloatingActionButton(
                 onClick = {
                     editingTx = null
+                    newTxType = TransactionType.EXPENSE
                     showEditor = true
                 },
                 modifier = Modifier.testTag("fab_add_expense"),
@@ -362,6 +366,7 @@ fun ExpensesScreen(
     if (showEditor) {
         TransactionEditorDialog(
             initial = editingTx,
+            defaultType = newTxType,
             onDismiss = { showEditor = false },
             onConfirm = { type, amount, category, paymentMethod, description, merchant, essential ->
                 onSaveTransaction(
@@ -386,6 +391,7 @@ fun ExpensesScreen(
 @Composable
 private fun TransactionEditorDialog(
     initial: TransactionRecord?,
+    defaultType: TransactionType = TransactionType.EXPENSE,
     onDismiss: () -> Unit,
     onConfirm: (
         type: TransactionType,
@@ -399,7 +405,7 @@ private fun TransactionEditorDialog(
 ) {
     var txType by remember {
         mutableStateOf(
-            initial?.let { TransactionType.safeValueOf(it.type) } ?: TransactionType.EXPENSE
+            initial?.let { TransactionType.safeValueOf(it.type) } ?: defaultType
         )
     }
     var amountText by remember { mutableStateOf(initial?.amount?.toInt()?.toString().orEmpty()) }

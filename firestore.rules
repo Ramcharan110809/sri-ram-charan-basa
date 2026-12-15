@@ -50,6 +50,7 @@ service cloud.firestore {
              data.darkModeEnabled is bool &&
              data.ignoreEssentialsInNoSpend is bool &&
              data.alertsEnabled is bool &&
+             (!('apkDownloadUrl' in data) || (data.apkDownloadUrl is string && data.apkDownloadUrl.size() <= 500)) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }
@@ -62,7 +63,7 @@ service cloud.firestore {
              data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 40 &&
              data.dateMillis is int && data.dateMillis > 0 &&
              data.essential is bool &&
-             data.source in ['MANUAL', 'VOICE', 'RECEIPT'] &&
+             data.source in ['MANUAL', 'RECEIPT'] &&
              (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
              (!('merchant' in data) || (data.merchant is string && data.merchant.size() <= 120)) &&
              (!('receiptId' in data) || (data.receiptId is string && data.receiptId.size() <= 128)) &&
@@ -191,13 +192,13 @@ service cloud.firestore {
         allow list: if isOwner(userId);
         allow create: if isOwner(userId) && isValidStrictId(settingId) &&
                          incoming().keys().hasAll(['userId', 'darkModeEnabled', 'ignoreEssentialsInNoSpend', 'alertsEnabled', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'darkModeEnabled', 'ignoreEssentialsInNoSpend', 'alertsEnabled', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'darkModeEnabled', 'ignoreEssentialsInNoSpend', 'alertsEnabled', 'apkDownloadUrl', 'createdAt', 'updatedAt']) &&
                          isValidUserSettings(incoming(), userId);
         allow update: if isOwner(userId) && isValidStrictId(settingId) &&
                          isValidUserSettings(incoming(), userId) &&
                          incoming().userId == existing().userId &&
                          incoming().createdAt == existing().createdAt &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['darkModeEnabled', 'ignoreEssentialsInNoSpend', 'alertsEnabled', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['darkModeEnabled', 'ignoreEssentialsInNoSpend', 'alertsEnabled', 'apkDownloadUrl', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidStrictId(settingId);
       }
 

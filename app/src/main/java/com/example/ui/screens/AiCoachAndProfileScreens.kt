@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,15 +26,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -65,8 +70,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
-import com.example.auth.signOutUser
 import com.example.model.AssistantMessage
 import com.example.model.UiState
 import com.example.ui.components.GlassCard
@@ -292,12 +295,11 @@ fun ProfileSettingsScreen(
     state: UiState<DashboardSummary>,
     darkTheme: Boolean,
     onUpdateProfile: (displayName: String, collegeName: String, monthlyPocketMoney: Double) -> Unit,
-    onUpdateSettings: (darkMode: Boolean, ignoreEssentials: Boolean, alertsEnabled: Boolean) -> Unit,
+    onUpdateSettings: (darkMode: Boolean, ignoreEssentials: Boolean, alertsEnabled: Boolean, apkDownloadUrl: String?) -> Unit,
+    onSignOut: () -> Unit,
     onBackHome: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
 
     Scaffold(
         topBar = { TrackStackTopBar(title = "Profile & Settings", onBack = onBackHome) },
@@ -320,6 +322,8 @@ fun ProfileSettingsScreen(
                 var pocketInput by remember(profile?.monthlyPocketMoney) {
                     mutableStateOf((profile?.monthlyPocketMoney ?: 0.0).toInt().toString())
                 }
+                var apkUrlInput by remember(settings.apkDownloadUrl) { mutableStateOf(settings.apkDownloadUrl) }
+                var apkUrlError by remember { mutableStateOf<String?>(null) }
 
                 Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.TopCenter) {
                     LazyColumn(
@@ -343,7 +347,7 @@ fun ProfileSettingsScreen(
                                     Column {
                                         Text(profile?.displayName ?: "Student", style = MaterialTheme.typography.titleLarge)
                                         Text(
-                                            text = profile?.email.orEmpty().ifBlank { "Google Account" },
+                                            text = profile?.email?.takeIf { it.isNotBlank() }?.let { "User ID: $it" } ?: "TrackStack Account",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -403,7 +407,7 @@ fun ProfileSettingsScreen(
                                     checked = darkTheme,
                                     tag = "settings_dark_mode_switch",
                                     onCheckedChange = { enabled ->
-                                        onUpdateSettings(enabled, settings.ignoreEssentialsInNoSpend, settings.alertsEnabled)
+                                        onUpdateSettings(enabled, settings.ignoreEssentialsInNoSpend, settings.alertsEnabled, null)
                                     },
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -413,7 +417,7 @@ fun ProfileSettingsScreen(
                                     checked = settings.alertsEnabled,
                                     tag = "settings_alerts_switch",
                                     onCheckedChange = { enabled ->
-                                        onUpdateSettings(darkTheme, settings.ignoreEssentialsInNoSpend, enabled)
+                                        onUpdateSettings(darkTheme, settings.ignoreEssentialsInNoSpend, enabled, null)
                                     },
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -423,15 +427,100 @@ fun ProfileSettingsScreen(
                                     checked = settings.ignoreEssentialsInNoSpend,
                                     tag = "settings_essentials_switch",
                                     onCheckedChange = { enabled ->
-                                        onUpdateSettings(darkTheme, enabled, settings.alertsEnabled)
+                                        onUpdateSettings(darkTheme, enabled, settings.alertsEnabled, null)
                                     },
                                 )
                             }
                         }
 
                         item {
+                            val savedUrl = settings.apkDownloadUrl.trim()
+                            val hasValidSavedUrl = savedUrl.startsWith("https://", ignoreCase = true)
+                            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                                Text("Share & Download TrackStack", style = MaterialTheme.typography.titleMedium)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "TrackStack is 100% free with no subscriptions. Share the app with classmates or attach your GitHub Release APK link.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                OutlinedTextField(
+                                    value = apkUrlInput,
+                                    onValueChange = {
+                                        apkUrlInput = it
+                                        apkUrlError = null
+                                    },
+                                    label = { Text("Public APK Release URL (https://...)") },
+                                    placeholder = { Text("https://github.com/user/trackstack/releases/latest") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth().testTag("apk_url_input"),
+                                )
+                                if (apkUrlError != null) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(apkUrlError.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val candidate = apkUrlInput.trim()
+                                            if (candidate.isNotEmpty() && !candidate.startsWith("https://", ignoreCase = true)) {
+                                                apkUrlError = "Enter a valid https:// URL or leave blank"
+                                            } else {
+                                                onUpdateSettings(darkTheme, settings.ignoreEssentialsInNoSpend, settings.alertsEnabled, candidate)
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f).testTag("save_apk_url_button"),
+                                    ) {
+                                        Text("Save APK Link")
+                                    }
+                                    Button(
+                                        onClick = {
+                                            val shareBody = buildString {
+                                                append("TrackStack — Track Your Money. Control Your Future. (100% Free Student Expense Tracker in ₹ INR)")
+                                                if (hasValidSavedUrl) {
+                                                    append("\n\nDownload Android APK: $savedUrl")
+                                                }
+                                            }
+                                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_SUBJECT, "TrackStack Student Expense Tracker")
+                                                putExtra(Intent.EXTRA_TEXT, shareBody)
+                                            }
+                                            context.startActivity(Intent.createChooser(sendIntent, "Share TrackStack"))
+                                        },
+                                        modifier = Modifier.weight(1f).testTag("share_trackstack_button"),
+                                    ) {
+                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Share App")
+                                    }
+                                }
+                                if (hasValidSavedUrl) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(savedUrl)))
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth().testTag("open_apk_download_button"),
+                                    ) {
+                                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Open APK Download Link")
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
                             Button(
-                                onClick = { signOutUser(credentialManager, scope) },
+                                onClick = onSignOut,
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                                 modifier = Modifier.fillMaxWidth().height(50.dp).testTag("sign_out_button"),
                             ) {
@@ -475,25 +564,29 @@ private fun SettingsToggleRow(
 @Composable
 fun MoreHubScreen(
     unreadAlerts: Int,
+    onOpenAddExpense: () -> Unit,
+    onOpenAddIncome: () -> Unit,
     onOpenBudget: () -> Unit,
     onOpenAlerts: () -> Unit,
     onOpenSavings: () -> Unit,
     onOpenMoneyScore: () -> Unit,
-    onOpenVoiceEntry: () -> Unit,
+    onOpenFuturePredictor: () -> Unit,
     onOpenReceiptScanner: () -> Unit,
     onOpenNoSpend: () -> Unit,
     onOpenProfile: () -> Unit,
 ) {
     val extra = LocalTrackStackColors.current
     val itemsList = listOf(
-        Triple("Monthly Budget", "Pocket money & category limits", Icons.Default.AccountBalanceWallet) to onOpenBudget,
+        Triple("Add Expense", "Record spending in ₹ with categories", Icons.Default.Add) to onOpenAddExpense,
+        Triple("Add Pocket Money / Income", "Log allowances, stipends, or gifts", Icons.Default.AccountBalanceWallet) to onOpenAddIncome,
+        Triple("Future Balance Predictor", "Daily burn rate & interactive simulator", Icons.AutoMirrored.Filled.TrendingUp) to onOpenFuturePredictor,
+        Triple("Monthly & Category Budgets", "Pocket money & category limits", Icons.Default.AccountBalanceWallet) to onOpenBudget,
         Triple("Smart Spending Alerts", if (unreadAlerts > 0) "$unreadAlerts unread notifications" else "50%, 75%, 90%, 100% guards", Icons.Default.NotificationsActive) to onOpenAlerts,
         Triple("Savings Goals & Badges", "Targets, deposits & milestones", Icons.Default.Savings) to onOpenSavings,
+        Triple("Savings & No-Spend Challenges", "Daily check-ins, streaks & history", Icons.Default.EmojiEvents) to onOpenNoSpend,
         Triple("Student Money Score", "0–100 score & formula breakdown", Icons.Default.Shield) to onOpenMoneyScore,
-        Triple("Voice Expense Entry", "Speak or type natural expenses", Icons.Default.Mic) to onOpenVoiceEntry,
-        Triple("Receipt Scanner", "CameraX / Photo Picker + ML Kit OCR", Icons.Default.CameraAlt) to onOpenReceiptScanner,
-        Triple("No-Spend Challenge", "Daily check-ins, streaks & history", Icons.Default.EmojiEvents) to onOpenNoSpend,
-        Triple("Profile & Theme Settings", "Account, ₹ pocket money, Dark/Light mode", Icons.Default.DarkMode) to onOpenProfile,
+        Triple("Receipt Scanner", "Photo Picker / Camera + ML Kit OCR", Icons.Default.CameraAlt) to onOpenReceiptScanner,
+        Triple("Profile, Settings & Share", "Account, Dark/Light mode & APK Share", Icons.Default.DarkMode) to onOpenProfile,
     )
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {

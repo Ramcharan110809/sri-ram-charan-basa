@@ -15,7 +15,6 @@ import com.example.domain.OfflineBudgetCoachEngine
 import com.example.domain.ParsedExpenseDraft
 import com.example.domain.ReceiptOcrParser
 import com.example.domain.SmartAlertEngine
-import com.example.domain.VoiceExpenseParser
 import com.example.domain.calculateNoSpendStreak
 import com.example.model.AssistantMessage
 import com.example.model.CategoryBudget
@@ -38,9 +37,6 @@ import com.example.model.currentDateKey
 import com.example.model.currentMonthKey
 import com.example.model.formatInr
 import com.example.model.monthStartMillis
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
@@ -122,9 +118,6 @@ class TrackStackViewModel(
     private val _aiState = MutableStateFlow<AiStreamState>(AiStreamState.Idle)
     val aiState: StateFlow<AiStreamState> = _aiState.asStateFlow()
 
-    private val _voiceDraft = MutableStateFlow<ParsedExpenseDraft?>(null)
-    val voiceDraft: StateFlow<ParsedExpenseDraft?> = _voiceDraft.asStateFlow()
-
     private val _receiptDraft = MutableStateFlow<ParsedExpenseDraft?>(null)
     val receiptDraft: StateFlow<ParsedExpenseDraft?> = _receiptDraft.asStateFlow()
 
@@ -136,24 +129,16 @@ class TrackStackViewModel(
 
     init {
         viewModelScope.launch {
-            Firebase.auth.currentUser?.let { user ->
-                if (user.uid == currentUserId) {
-                    repository.ensureUserBootstrap(user)
-                }
-            }
+            repository.ensureUserBootstrap(currentUserId)
         }
     }
 
     private fun <T> Flow<T>.toSafeUiState(defaultError: String): Flow<UiState<T>> =
         map<T, UiState<T>> { UiState.Success(it) }
             .catch { error ->
-                val fsError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (fsError == null && error is CancellationException) throw error
-                val root = fsError ?: error
-                Log.w(TAG, defaultError, root)
-                emit(UiState.Error(root.message ?: defaultError))
+                if (error is CancellationException) throw error
+                Log.w(TAG, defaultError, error)
+                emit(UiState.Error(error.message ?: defaultError))
             }
 
     private val coreFlow: Flow<CoreStreamsTuple> = combine(
@@ -435,6 +420,7 @@ class TrackStackViewModel(
         darkModeEnabled: Boolean,
         ignoreEssentialsInNoSpend: Boolean,
         alertsEnabled: Boolean,
+        apkDownloadUrl: String? = null,
     ) {
         viewModelScope.launch {
             themeStore.setDarkMode(darkModeEnabled)
@@ -443,39 +429,11 @@ class TrackStackViewModel(
                 darkModeEnabled = darkModeEnabled,
                 ignoreEssentialsInNoSpend = ignoreEssentialsInNoSpend,
                 alertsEnabled = alertsEnabled,
+                apkDownloadUrl = apkDownloadUrl,
             )
                 .onSuccess { _events.tryEmit("Settings updated") }
                 .onFailure { _events.tryEmit(it.localizedMessage ?: "Failed to save settings") }
         }
-    }
-
-    fun parseVoiceTranscript(transcript: String) {
-        _voiceDraft.value = VoiceExpenseParser.parse(transcript)
-    }
-
-    fun clearVoiceDraft() {
-        _voiceDraft.value = null
-    }
-
-    fun confirmVoiceExpense(
-        amount: Double,
-        category: ExpenseCategory,
-        paymentMethod: PaymentMethod,
-        description: String,
-        essential: Boolean,
-    ) {
-        addOrUpdateTransaction(
-            type = TransactionType.EXPENSE,
-            amount = amount,
-            category = category.label,
-            paymentMethod = paymentMethod.label,
-            description = description,
-            merchant = "",
-            dateMillis = System.currentTimeMillis(),
-            essential = essential,
-            source = TransactionSource.VOICE,
-        )
-        _voiceDraft.value = null
     }
 
     fun setReceiptScanResult(imageUri: Uri?, rawOcrText: String) {

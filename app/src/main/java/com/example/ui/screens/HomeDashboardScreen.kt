@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Analytics
@@ -30,11 +31,9 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -43,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,11 +76,12 @@ fun HomeDashboardScreen(
     onToggleTheme: (Boolean) -> Unit,
     onOpenExpenses: () -> Unit,
     onOpenQuickAddExpense: () -> Unit,
+    onOpenQuickAddIncome: () -> Unit,
     onOpenBudget: () -> Unit,
     onOpenAlerts: () -> Unit,
     onOpenSavings: () -> Unit,
     onOpenMoneyScore: () -> Unit,
-    onOpenVoiceEntry: () -> Unit,
+    onOpenFuturePredictor: () -> Unit,
     onOpenReceiptScanner: () -> Unit,
     onOpenNoSpend: () -> Unit,
     onOpenAiCoach: () -> Unit,
@@ -140,7 +141,7 @@ fun HomeDashboardScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = "TrackStack Student Finance • ₹ INR",
+                                    text = "Track Your Money. Control Your Future.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -332,14 +333,23 @@ fun HomeDashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text("Quick Actions", style = MaterialTheme.typography.titleMedium)
-                                Button(
-                                    onClick = onOpenQuickAddExpense,
-                                    modifier = Modifier.testTag("quick_add_expense_button"),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                                ) {
-                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Add Expense")
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = onOpenQuickAddIncome,
+                                        modifier = Modifier.testTag("quick_add_income_button"),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    ) {
+                                        Text("+ Income")
+                                    }
+                                    Button(
+                                        onClick = onOpenQuickAddExpense,
+                                        modifier = Modifier.testTag("quick_add_expense_button"),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    ) {
+                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Expense")
+                                    }
                                 }
                             }
                             Spacer(modifier = Modifier.height(12.dp))
@@ -349,11 +359,11 @@ fun HomeDashboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
-                                QuickActionTile("Voice", Icons.Default.Mic, extra.accentCyan, "qa_voice", onOpenVoiceEntry)
                                 QuickActionTile("Receipt", Icons.Default.CameraAlt, extra.accentViolet, "qa_receipt", onOpenReceiptScanner)
+                                QuickActionTile("Predictor", Icons.AutoMirrored.Filled.TrendingUp, extra.accentCyan, "qa_predictor", onOpenFuturePredictor)
                                 QuickActionTile("Budget", Icons.Default.AccountBalanceWallet, MaterialTheme.colorScheme.primary, "qa_budget", onOpenBudget)
                                 QuickActionTile("Goals", Icons.Default.Savings, extra.positive, "qa_savings", onOpenSavings)
-                                QuickActionTile("No-Spend", Icons.Default.EmojiEvents, extra.warning, "qa_nospend", onOpenNoSpend)
+                                QuickActionTile("Challenges", Icons.Default.EmojiEvents, extra.warning, "qa_nospend", onOpenNoSpend)
                                 QuickActionTile("Score", Icons.Default.Shield, extra.accentCyan, "qa_score", onOpenMoneyScore)
                                 QuickActionTile("AI Coach", Icons.Default.AutoAwesome, extra.accentViolet, "qa_ai", onOpenAiCoach)
                                 QuickActionTile("Reports", Icons.Default.Analytics, MaterialTheme.colorScheme.primary, "qa_analytics", onOpenAnalytics)
@@ -411,8 +421,8 @@ fun HomeDashboardScreen(
                     // Future Balance Prediction + Spending Overview Sparkline
                     item {
                         GlassCard(
-                            onClick = onOpenAnalytics,
-                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onOpenFuturePredictor,
+                            modifier = Modifier.fillMaxWidth().testTag("dashboard_predictor_card"),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -420,9 +430,9 @@ fun HomeDashboardScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.TrendingUp, contentDescription = null, tint = extra.accentCyan)
+                                    Icon(Icons.AutoMirrored.Filled.TrendingUp, contentDescription = null, tint = extra.accentCyan)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Future Balance Forecast", style = MaterialTheme.typography.titleMedium)
+                                    Text("Future Balance Predictor", style = MaterialTheme.typography.titleMedium)
                                 }
                                 Text(
                                     text = formatInr(summary.forecast.projectedEndOfMonthBalance),
@@ -462,7 +472,7 @@ fun HomeDashboardScreen(
                         item {
                             EmptyWalletState(
                                 title = "No transactions yet",
-                                subtitle = "Add your first ₹ expense manually, by voice, or by scanning a receipt.",
+                                subtitle = "Add your first ₹ expense or income manually, or scan a receipt image.",
                                 actionLabel = "Add First Expense",
                                 onAction = onOpenQuickAddExpense,
                             )

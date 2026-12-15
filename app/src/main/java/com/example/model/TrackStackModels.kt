@@ -1,10 +1,8 @@
 package com.example.model
 
-import androidx.annotation.Keep
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.ServerTimestamp
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -52,7 +50,6 @@ enum class TransactionType {
 
 enum class TransactionSource {
     MANUAL,
-    VOICE,
     RECEIPT;
 
     companion object {
@@ -67,36 +64,56 @@ sealed interface UiState<out T> {
     data class Error(val message: String) : UiState<Nothing>
 }
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "user_accounts",
+    indices = [Index(value = ["loginId"], unique = true)],
+)
+data class UserAccount(
+    @PrimaryKey val userId: String = "",
+    val loginId: String = "",
+    val displayName: String = "Student",
+    val passwordSalt: String = "",
+    val passwordHash: String = "",
+    val createdAtMillis: Long = System.currentTimeMillis(),
+)
+
+@Entity(
+    tableName = "user_profiles",
+    indices = [Index(value = ["userId"])],
+)
 data class UserProfile(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val displayName: String = "Student",
     val email: String = "",
     val collegeName: String = "",
     val monthlyPocketMoney: Double = 0.0,
     val currency: String = "INR",
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "user_settings",
+    indices = [Index(value = ["userId"])],
+)
 data class UserSettings(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val darkModeEnabled: Boolean = true,
     val ignoreEssentialsInNoSpend: Boolean = true,
     val alertsEnabled: Boolean = true,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null,
+    val apkDownloadUrl: String = "",
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "transactions",
+    indices = [Index(value = ["userId"])],
+)
 data class TransactionRecord(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val type: String = TransactionType.EXPENSE.name,
     val amount: Double = 0.0,
@@ -108,38 +125,44 @@ data class TransactionRecord(
     val essential: Boolean = false,
     val receiptId: String? = null,
     val source: String = TransactionSource.MANUAL.name,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "monthly_budgets",
+    indices = [Index(value = ["userId"])],
+)
 data class MonthlyBudget(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val monthKey: String = currentMonthKey(),
     val pocketMoney: Double = 0.0,
     val totalLimit: Double = 0.0,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "category_budgets",
+    indices = [Index(value = ["userId"])],
+)
 data class CategoryBudget(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val monthKey: String = currentMonthKey(),
     val category: String = ExpenseCategory.FOOD.label,
     val limitAmount: Double = 0.0,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "savings_goals",
+    indices = [Index(value = ["userId"])],
+)
 data class SavingsGoal(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val title: String = "",
     val targetAmount: Double = 0.0,
@@ -147,40 +170,46 @@ data class SavingsGoal(
     val targetDateLabel: String = "",
     val badgeName: String = "Goal Starter",
     val completed: Boolean = false,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "savings_contributions",
+    indices = [Index(value = ["userId"])],
+)
 data class SavingsContribution(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val goalId: String = "",
     val goalTitle: String = "",
     val amount: Double = 0.0,
     val note: String = "",
-    @ServerTimestamp val createdAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "spending_alerts",
+    indices = [Index(value = ["userId"])],
+)
 data class SpendingAlert(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val monthKey: String = currentMonthKey(),
     val thresholdPercent: Long = 50L,
     val title: String = "",
     val message: String = "",
     val read: Boolean = false,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "money_scores",
+    indices = [Index(value = ["userId"])],
+)
 data class MoneyScoreRecord(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val dateKey: String = currentMonthKey(),
     val score: Long = 0L,
@@ -190,26 +219,30 @@ data class MoneyScoreRecord(
     val savingsScore: Long = 0L,
     val trackingScore: Long = 0L,
     val noSpendScore: Long = 0L,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "no_spend_days",
+    indices = [Index(value = ["userId"])],
+)
 data class NoSpendDay(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val dateKey: String = currentDateKey(),
     val noSpendMarked: Boolean = false,
     val note: String = "",
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
+@Entity(
+    tableName = "receipts",
+    indices = [Index(value = ["userId"])],
+)
 data class ReceiptRecord(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val merchant: String = "",
     val amount: Double = 0.0,
@@ -218,30 +251,21 @@ data class ReceiptRecord(
     val localImageUri: String = "",
     val storagePath: String = "",
     val transactionId: String = "",
-    @ServerTimestamp val createdAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
 )
 
-@Keep
-@IgnoreExtraProperties
-data class AssistantConversation(
-    @DocumentId val id: String = "",
-    val userId: String = "",
-    val title: String = "Budget Coach",
-    val lastMessagePreview: String = "",
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null,
+@Entity(
+    tableName = "assistant_messages",
+    indices = [Index(value = ["userId"])],
 )
-
-@Keep
-@IgnoreExtraProperties
 data class AssistantMessage(
-    @DocumentId val id: String = "",
+    @PrimaryKey val id: String = "",
     val userId: String = "",
     val conversationId: String = "",
     val sender: String = "USER",
     val text: String = "",
     val offlineFallback: Boolean = false,
-    @ServerTimestamp val createdAt: Timestamp? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
 )
 
 private val inrLocale = Locale("en", "IN")

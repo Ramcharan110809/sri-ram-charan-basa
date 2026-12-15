@@ -108,6 +108,7 @@ test("User profile, settings, and transactions mirror Kotlin payloads and enforc
       darkModeEnabled: true,
       ignoreEssentialsInNoSpend: true,
       alertsEnabled: true,
+      apkDownloadUrl: "https://github.com/example/trackstack/releases/latest",
       createdAt: past,
       updatedAt: past,
     })
@@ -178,6 +179,22 @@ test("User profile, settings, and transactions mirror Kotlin payloads and enforc
       source: "MANUAL",
       createdAt: new Date(Date.now() + 60000),
       updatedAt: new Date(Date.now() + 60000),
+    })
+  );
+
+  // Reject removed VOICE source
+  await assertFails(
+    alice.collection("users").doc(ALICE_UID).collection("transactions").doc("tx_voice").set({
+      userId: ALICE_UID,
+      type: "EXPENSE",
+      amount: 99,
+      category: "Food",
+      paymentMethod: "UPI",
+      dateMillis: Date.now() - 5000,
+      essential: false,
+      source: "VOICE",
+      createdAt: past,
+      updatedAt: past,
     })
   );
 });

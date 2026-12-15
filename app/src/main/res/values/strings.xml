@@ -1,9 +1,8 @@
 <resources>
     <string name="app_name">TrackStack</string>
-    <string name="tagline">Smart Student Expense Tracker</string>
-    <string name="auth_welcome_title">Master Your Pocket Money</string>
-    <string name="auth_welcome_subtitle">Track ₹ expenses, scan receipts with AI, build no-spend streaks, and grow your Student Money Score.</string>
-    <string name="sign_in_with_google">Continue with Google</string>
+    <string name="tagline">Track Your Money. Control Your Future.</string>
+    <string name="auth_welcome_title">Track Your Money. Control Your Future.</string>
+    <string name="auth_welcome_subtitle">Track ₹ expenses &amp; income, scan receipts with AI, predict month-end balances, and grow your Student Money Score — 100% Free.</string>
     <string name="nav_home">Home</string>
     <string name="nav_expenses">Expenses</string>
     <string name="nav_ai_coach">AI Coach</string>
@@ -15,7 +14,7 @@
     <string name="title_alerts">Smart Alerts</string>
     <string name="title_savings">Savings Goals</string>
     <string name="title_money_score">Money Score</string>
-    <string name="title_voice_entry">Voice Entry</string>
+    <string name="title_future_predictor">Future Balance Predictor</string>
     <string name="title_receipt_scanner">Receipt Scanner</string>
     <string name="title_no_spend">No-Spend Challenge</string>
     <string name="title_ai_assistant">AI Budget Coach</string>

@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -43,10 +43,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.model.TransactionType
 import com.example.model.UiState
 import com.example.ui.screens.AiBudgetCoachScreen
 import com.example.ui.screens.AnalyticsScreen
 import com.example.ui.screens.ExpensesScreen
+import com.example.ui.screens.FutureBalancePredictorScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.MoneyScoreScreen
 import com.example.ui.screens.MonthlyBudgetScreen
@@ -56,7 +58,6 @@ import com.example.ui.screens.ProfileSettingsScreen
 import com.example.ui.screens.ReceiptScannerScreen
 import com.example.ui.screens.SavingsGoalsScreen
 import com.example.ui.screens.SmartAlertsScreen
-import com.example.ui.screens.VoiceEntryScreen
 import com.example.viewmodel.TrackStackViewModel
 import kotlinx.serialization.Serializable
 
@@ -69,7 +70,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object AlertsRoute
 @Serializable data object SavingsRoute
 @Serializable data object MoneyScoreRoute
-@Serializable data object VoiceEntryRoute
+@Serializable data object FutureBalanceRoute
 @Serializable data object ReceiptScannerRoute
 @Serializable data object NoSpendRoute
 @Serializable data object ProfileRoute
@@ -86,18 +87,19 @@ fun TrackStackAppShell(
     viewModel: TrackStackViewModel,
     darkTheme: Boolean,
     onToggleThemeLocal: (Boolean) -> Unit,
+    onSignOut: () -> Unit,
 ) {
     val navController = rememberNavController()
     val dashboardState by viewModel.dashboardState.collectAsStateWithLifecycle()
     val messagesState by viewModel.assistantMessagesState.collectAsStateWithLifecycle()
     val aiStreamState by viewModel.aiState.collectAsStateWithLifecycle()
-    val voiceDraft by viewModel.voiceDraft.collectAsStateWithLifecycle()
     val receiptDraft by viewModel.receiptDraft.collectAsStateWithLifecycle()
     val receiptRawText by viewModel.receiptRawText.collectAsStateWithLifecycle()
     val receiptImageUri by viewModel.receiptImageUri.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var openExpenseEditorOnNavigate by remember { mutableStateOf(false) }
+    var quickAddTransactionType by remember { mutableStateOf(TransactionType.EXPENSE) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { message ->
@@ -117,7 +119,7 @@ fun TrackStackAppShell(
 
     val tabs = listOf(
         TopLevelTab(DashboardRoute, "Home", Icons.Default.Home, "nav_home"),
-        TopLevelTab(ExpensesRoute, "Expenses", Icons.Default.ReceiptLong, "nav_expenses"),
+        TopLevelTab(ExpensesRoute, "Expenses", Icons.AutoMirrored.Filled.ReceiptLong, "nav_expenses"),
         TopLevelTab(AiCoachRoute, "AI Coach", Icons.Default.AutoAwesome, "nav_ai"),
         TopLevelTab(AnalyticsRoute, "Analytics", Icons.Default.Analytics, "nav_analytics"),
         TopLevelTab(MoreHubRoute, "More", Icons.Default.GridView, "nav_more"),
@@ -224,6 +226,12 @@ fun TrackStackAppShell(
                                 },
                                 onOpenExpenses = { navigateToTopLevel(ExpensesRoute) },
                                 onOpenQuickAddExpense = {
+                                    quickAddTransactionType = TransactionType.EXPENSE
+                                    openExpenseEditorOnNavigate = true
+                                    navigateToTopLevel(ExpensesRoute)
+                                },
+                                onOpenQuickAddIncome = {
+                                    quickAddTransactionType = TransactionType.INCOME
                                     openExpenseEditorOnNavigate = true
                                     navigateToTopLevel(ExpensesRoute)
                                 },
@@ -231,7 +239,7 @@ fun TrackStackAppShell(
                                 onOpenAlerts = { navController.navigate(AlertsRoute) },
                                 onOpenSavings = { navController.navigate(SavingsRoute) },
                                 onOpenMoneyScore = { navController.navigate(MoneyScoreRoute) },
-                                onOpenVoiceEntry = { navController.navigate(VoiceEntryRoute) },
+                                onOpenFuturePredictor = { navController.navigate(FutureBalanceRoute) },
                                 onOpenReceiptScanner = { navController.navigate(ReceiptScannerRoute) },
                                 onOpenNoSpend = { navController.navigate(NoSpendRoute) },
                                 onOpenAiCoach = { navigateToTopLevel(AiCoachRoute) },
@@ -244,6 +252,7 @@ fun TrackStackAppShell(
                             ExpensesScreen(
                                 state = dashboardState,
                                 openAddImmediately = openExpenseEditorOnNavigate,
+                                initialEditorType = quickAddTransactionType,
                                 onConsumeQuickAdd = { openExpenseEditorOnNavigate = false },
                                 onSaveTransaction = { id, type, amt, cat, pm, desc, merch, millis, ess, src ->
                                     viewModel.addOrUpdateTransaction(id, type, amt, cat, pm, desc, merch, millis, ess, src)
@@ -291,14 +300,11 @@ fun TrackStackAppShell(
                             )
                         }
 
-                        composable<VoiceEntryRoute> {
-                            VoiceEntryScreen(
-                                draft = voiceDraft,
-                                onParseTranscript = { viewModel.parseVoiceTranscript(it) },
-                                onClearDraft = { viewModel.clearVoiceDraft() },
-                                onConfirmSave = { amt, cat, pm, desc, ess ->
-                                    viewModel.confirmVoiceExpense(amt, cat, pm, desc, ess)
-                                },
+                        composable<FutureBalanceRoute> {
+                            FutureBalancePredictorScreen(
+                                state = dashboardState,
+                                onOpenBudget = { navController.navigate(BudgetRoute) },
+                                onOpenAiCoach = { navigateToTopLevel(AiCoachRoute) },
                                 onBackHome = { backHome() },
                             )
                         }
@@ -360,10 +366,11 @@ fun TrackStackAppShell(
                                 onUpdateProfile = { name, college, pocket ->
                                     viewModel.updateProfile(name, college, pocket)
                                 },
-                                onUpdateSettings = { dark, ignoreEss, alerts ->
+                                onUpdateSettings = { dark, ignoreEss, alerts, apkUrl ->
                                     onToggleThemeLocal(dark)
-                                    viewModel.updateSettings(dark, ignoreEss, alerts)
+                                    viewModel.updateSettings(dark, ignoreEss, alerts, apkUrl)
                                 },
+                                onSignOut = onSignOut,
                                 onBackHome = { backHome() },
                             )
                         }
@@ -371,11 +378,21 @@ fun TrackStackAppShell(
                         composable<MoreHubRoute> {
                             MoreHubScreen(
                                 unreadAlerts = unreadAlerts,
+                                onOpenAddExpense = {
+                                    quickAddTransactionType = TransactionType.EXPENSE
+                                    openExpenseEditorOnNavigate = true
+                                    navigateToTopLevel(ExpensesRoute)
+                                },
+                                onOpenAddIncome = {
+                                    quickAddTransactionType = TransactionType.INCOME
+                                    openExpenseEditorOnNavigate = true
+                                    navigateToTopLevel(ExpensesRoute)
+                                },
                                 onOpenBudget = { navController.navigate(BudgetRoute) },
                                 onOpenAlerts = { navController.navigate(AlertsRoute) },
                                 onOpenSavings = { navController.navigate(SavingsRoute) },
                                 onOpenMoneyScore = { navController.navigate(MoneyScoreRoute) },
-                                onOpenVoiceEntry = { navController.navigate(VoiceEntryRoute) },
+                                onOpenFuturePredictor = { navController.navigate(FutureBalanceRoute) },
                                 onOpenReceiptScanner = { navController.navigate(ReceiptScannerRoute) },
                                 onOpenNoSpend = { navController.navigate(NoSpendRoute) },
                                 onOpenProfile = { navController.navigate(ProfileRoute) },

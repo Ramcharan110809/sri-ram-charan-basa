@@ -140,7 +140,7 @@ object MoneyScoreEngine {
                 add("Complete 3 No-Spend Days this month to boost your score and build a streak.")
             }
             if (trackedDays < 5) {
-                add("Log expenses daily via Voice or Receipt Scanner for stronger tracking consistency.")
+                add("Log expenses daily or scan receipts for stronger tracking consistency.")
             }
             if (isEmpty()) {
                 add("Great momentum! Keep logging daily and maintaining your no-spend streak.")
@@ -237,44 +237,6 @@ object SmartAlertEngine {
             }
         }
         return triggers
-    }
-}
-
-object VoiceExpenseParser {
-    private val amountRegex = Regex("""(?:rs\.?|inr|₹)?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:rupees|rs|inr|₹)?""", RegexOption.IGNORE_CASE)
-
-    fun parse(transcript: String): ParsedExpenseDraft {
-        val clean = transcript.trim()
-        val match = amountRegex.find(clean)
-        val amount = match?.groupValues?.getOrNull(1)?.replace(",", "")?.toDoubleOrNull() ?: 0.0
-
-        val lower = clean.lowercase()
-        val category = when {
-            listOf("food", "lunch", "dinner", "breakfast", "coffee", "tea", "chai", "canteen", "biryani", "pizza", "snack", "swiggy", "zomato").any { it in lower } -> ExpenseCategory.FOOD
-            listOf("bus", "metro", "auto", "cab", "uber", "ola", "rapido", "train", "petrol", "fuel", "travel", "ticket").any { it in lower } -> ExpenseCategory.TRAVEL
-            listOf("book", "notebook", "pen", "tuition", "fee", "exam", "course", "print", "xerox", "stationery", "college").any { it in lower } -> ExpenseCategory.EDUCATION
-            listOf("shirt", "shoes", "amazon", "flipkart", "myntra", "clothes", "shopping", "bag").any { it in lower } -> ExpenseCategory.SHOPPING
-            listOf("movie", "cinema", "game", "netflix", "spotify", "outing", "party", "concert").any { it in lower } -> ExpenseCategory.ENTERTAINMENT
-            listOf("bill", "recharge", "wifi", "internet", "electricity", "rent", "hostel", "water", "mobile").any { it in lower } -> ExpenseCategory.BILLS
-            listOf("medicine", "doctor", "pharmacy", "hospital", "clinic", "health", "gym").any { it in lower } -> ExpenseCategory.HEALTH
-            else -> ExpenseCategory.OTHER
-        }
-
-        val paymentMethod = when {
-            listOf("cash", "coins", "notes").any { it in lower } -> PaymentMethod.CASH
-            listOf("card", "debit", "credit").any { it in lower } -> PaymentMethod.CARD
-            listOf("bank", "neft", "imps", "transfer").any { it in lower } -> PaymentMethod.BANK_TRANSFER
-            else -> PaymentMethod.UPI
-        }
-
-        return ParsedExpenseDraft(
-            amount = amount,
-            category = category,
-            paymentMethod = paymentMethod,
-            description = clean.ifBlank { "Voice expense" },
-            merchant = "",
-            essential = category.essentialDefault,
-        )
     }
 }
 

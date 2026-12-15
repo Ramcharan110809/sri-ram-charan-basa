@@ -22,11 +22,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.ShoppingBag
@@ -166,7 +166,7 @@ fun categoryIconAndTint(category: String): Pair<ImageVector, Color> = when (Expe
     ExpenseCategory.EDUCATION -> Icons.Default.School to Color(0xFFA78BFA)
     ExpenseCategory.SHOPPING -> Icons.Default.ShoppingBag to Color(0xFFF472B6)
     ExpenseCategory.ENTERTAINMENT -> Icons.Default.Movie to Color(0xFFFBBF24)
-    ExpenseCategory.BILLS -> Icons.Default.ReceiptLong to Color(0xFF34D399)
+    ExpenseCategory.BILLS -> Icons.AutoMirrored.Filled.ReceiptLong to Color(0xFF34D399)
     ExpenseCategory.HEALTH -> Icons.Default.LocalHospital to Color(0xFFFB7185)
     ExpenseCategory.OTHER -> if (category.equals("Pocket Money", ignoreCase = true)) {
         Icons.Default.AccountBalanceWallet to Color(0xFF10B981)
